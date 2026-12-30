@@ -140,6 +140,8 @@ const cardRequests = {
   drafts: "inf:cards:drafts", draft: "inf:cards:draft",
   // What a review button's model menu lists, read each time the captain opens it.
   reviewModels: "inf:cards:review-models",
+  // What a ready plan card's Approve button menu lists, read each time the captain opens it.
+  buildMenu: "inf:cards:build-menu",
   // INF-7850 part 2: a card's file for the captain, a piece of 1 MB at a time, which the phone opens in its viewer.
   file: "inf:cards:file",
   // A crewmate's card held for its close-out, a card away for its critique or advice among them, brought forward on a tap.
@@ -209,6 +211,9 @@ try {
   // this change: a home without it reads a press and a draft strictly.
   const { REVIEW_MODEL_MENU: reviewModelMenuChange } = await runner.import<typeof import("../src/shared/reviewModels.ts")>(join(REPO_ROOT, "src/shared/reviewModels.ts"));
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${reviewModelMenuChange}.md`))) throw new Error(`No contract change ${reviewModelMenuChange}`);
+  // The same three for the settings menu on a ready plan card's approval.
+  const { BUILD_MENU: buildMenuChange } = await runner.import<typeof import("../src/shared/buildMenu.ts")>(join(REPO_ROOT, "src/shared/buildMenu.ts"));
+  if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${buildMenuChange}.md`))) throw new Error(`No contract change ${buildMenuChange}`);
   // INF-6817 piece 2: a phone lists it, and tells a home that lists it too how long its catch-up took to show.
   const { CATCH_UP_SHOWN: catchUpShownChange } = await runner.import<typeof import("../src/shared/connection.ts")>(join(REPO_ROOT, "src/shared/connection.ts"));
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${catchUpShownChange}.md`))) throw new Error(`No contract change ${catchUpShownChange}`);
@@ -479,6 +484,7 @@ public enum PhoneContract {
     public static let settingsCurrent = ${JSON.stringify(settingsCurrentChange)}
     public static let cardDrafts = ${JSON.stringify(cardDraftsChange)}
     public static let reviewModelMenu = ${JSON.stringify(reviewModelMenuChange)}
+    public static let buildMenu = ${JSON.stringify(buildMenuChange)}
     public static let endedCardDrafts = ${JSON.stringify(endedCardDraftsChange)}
     public static let broughtOverPicks = ${JSON.stringify(broughtOverPicksChange)}
     public static let feedPushStamp = ${JSON.stringify(feedPushStampChange)}
@@ -799,7 +805,7 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
       frameParts: partsChange, cardAnnotations: annotationsChange, boardWithoutClosed: boardWithoutClosedChange,
       secretsAsk: secretsAskChange, secretsBring: secretsBringChange, secretBringCardPrefix: bringCardPrefix,
       cardAnswerSkipped: answerSkippedChange, cardAnsweredByCrewmate: answeredByCrewmateChange, settingsCurrent: settingsCurrentChange,
-      cardDrafts: cardDraftsChange, endedCardDrafts: endedCardDraftsChange, broughtOverPicks: broughtOverPicksChange, reviewModelMenu: reviewModelMenuChange, feedPushStamp: feedPushStampChange, choiceAttachments: choiceAttachmentsChange, catchUpShown: catchUpShownChange,
+      cardDrafts: cardDraftsChange, endedCardDrafts: endedCardDraftsChange, broughtOverPicks: broughtOverPicksChange, reviewModelMenu: reviewModelMenuChange, buildMenu: buildMenuChange, feedPushStamp: feedPushStampChange, choiceAttachments: choiceAttachmentsChange, catchUpShown: catchUpShownChange,
       removalNotice: removalNoticeChange,
     }).map(([name, value]) => ktConst(name, value)),
     ktConst("draftQuietMs", DRAFT_QUIET_MS),
