@@ -1966,7 +1966,9 @@ which it keeps beside the report as `instrument.txt`,
 with a failed class's pictures (`docs/testing/android-journey-pictures.md`).
 No class runs twice: a drop only fails the runner's own question or step, and a step the watch saw a drop under is sent again once the emulator is back, each one being safe to send twice.
 It gives each class its own test home, and the class reaches it over the emulator's network, never through adb: the bridge (`EmulatorLoopbackBridge` in the kit's test fixtures), run as the shell user with `app_process` from the test APK, listens on the emulator's 127.0.0.1 at each port the home names and carries each connection to the same port on the computer's loopback, which the emulator names 10.0.2.2.
-A connection that breaks, or whose dial the computer refuses, prints a line in the bridge's log, which the runner keeps beside the report as `bridge.log`.
+A connection that breaks,
+a dial the computer refuses and a port it cannot open each print a line in the bridge's log,
+which the runner keeps beside the report as `bridge.log` (`docs/testing/android-journey-bridge.md`).
 The emulator's network can drop under a control's ask, so an ask whose connection ends without a whole answer goes again under the same name within its minute (`HomeControl` in the kit's test fixtures), and the home runs each named ask once, however often its answer is lost, and prints `[control] asked again` (`controlListener`, `tests/helpers/phoneControlBody.ts`).
 The shell user is outside Doze's network block, as adbd's `adb reverse` was, so the `push-doze` part's idle phone still reaches its home.
 A part marked `secondHome`, such as `homes`, has that home start its second computer (`tests/helpers/phoneSecondHome.ts`) first, so its ports are carried too; a part marked `standby`, such as `take-over`, has the bridge read `standby-state` (`tests/helpers/phoneTakeOver.ts`) each half second and carry each port it lists, and a part marked `reach`, such as `move-reach`, does the same with `reach-listens`.
