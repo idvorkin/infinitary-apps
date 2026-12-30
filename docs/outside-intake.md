@@ -1723,13 +1723,15 @@ Just before each start it reads GitHub again and starts the version only while a
 - both required checks passed on that version;
 - GitHub lists all its files, and none is or was in `.github/`;
 - no other open pull request has the same branch;
-- no run of the project's own batch (`infinitary-batch/...`),
-  main check (`main.yml`,
-  which queues the alpha last) or release (`release.yml`) is queued or running,
-  and no batch passed in the last 10 minutes,
-  while its merge is on its way;
 - fewer than two other outside versions are running, none of them by the same author;
-- fewer than 20 other outside versions started in the last 24 hours, whoever started them.
+- fewer than 40 other outside versions started in the last 24 hours, whoever started them.
+
+Such a start waits for none of the project's own runs, since each outside version takes at most 12 of GitHub's Macs at once (`docs/public-ci.md`, "Starting a reviewed version").
+A rerun, and any start the crew makes by hand, still waits until no run of the project's own batch (`infinitary-batch/...`),
+main check (`main.yml`,
+which queues the alpha last) or release (`release.yml`) is queued or running,
+and no batch passed in the last 10 minutes,
+while its merge is on its way.
 
 A lost run counts for none of these and holds no start and no rerun:
 one GitHub still lists as `queued` whose `updated_at` is more than 24 hours old.
@@ -1755,13 +1757,18 @@ An update with no such pass, such as one whose reviewed version a click started 
 waits until the review passes the update itself, and takes that pass's place.
 
 **A failed or cancelled run** that a pass or a click once started runs its failed jobs again with no click, up to 3 times for each run of a version (the maintainer's direction `d:d-m261wr`).
-The same workflow asks for it, once every run of the version ended, under the same limits on batches, releases, versions and authors.
-Such a version waits in one line with the new ones and takes its turn by when its review passed it;
+The same workflow asks for it, once every run of the version ended and the project's own runs did too, under the same limits on versions and authors; the limit on a day's starts does not hold it.
+Such a version waits in one line with the new ones and takes its turn by when its review passed it,
+while new ones may start ahead of it beside the project's own runs;
 one no pass reaches, such as one a click started, comes after every passed version.
 It asks for none after a later triage mark other than `accepted`, on an older version, or while every check that failed also fails on `main` ("Once main passes").
 It also reruns a run someone cancelled by hand, so close the pull request or ask for changes to stop one for good.
 
-When GitHub refuses the workflow's start, its job fails and names the pull request; the review then approves the runs itself under the same conditions, with no card ("The review").
+When GitHub refuses the workflow's start,
+its job fails and names the pull request;
+the review then approves the runs itself under the same conditions,
+once the project's own runs ended,
+with no card ("The review").
 Setting `GITHUB_STARTS` in `scripts/intake/sending.mjs` to false on `main` turns all of this off:
 each version then waits for a click on its run card,
 the review reruns what the direction allows,
