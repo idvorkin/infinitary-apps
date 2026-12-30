@@ -12,6 +12,8 @@ import { focusOn, pressKey, pressWindowKey } from "./windowKeys";
  * input, or says it can no longer hear me". The microphones are Chromium's
  * made-up ones, which the engine opens and closes as it does real ones; only
  * their going away is staged, since a made-up one cannot be unplugged.
+ * Dictation is off and the app's own permissions answer, so the names in
+ * Settings are read before anything may open a microphone.
  */
 
 const FIRST = "Fake Audio Input 1";
@@ -76,9 +78,14 @@ test("a microphone picked in Settings carries the call, another picked in the ca
   launched = await launchApp({
     userDataDir,
     withMockProvider: true,
+    useAppMediaPermissions: true,
     env: { INFINITARY_LIVE_VOICE_GROK_URL: url },
   });
   const { app, page } = launched;
+  await page.evaluate(async () => {
+    const { settings } = window.infinitary;
+    await settings.setDictation({ ...(await settings.getDictation()), enabled: false });
+  });
   await watchMicrophones(page);
 
   await test.step("pick the first microphone in Settings", async () => {

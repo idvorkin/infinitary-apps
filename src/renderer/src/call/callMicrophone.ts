@@ -97,27 +97,34 @@ export const COMPUTER_INPUT = "";
 
 export type MicrophoneOption = { id: string; label: string };
 
-/** What a list offers: the computer's input by its name now, every microphone, and a picked one that is not connected. */
+/**
+ * What a list offers: the computer's input by its name now, every microphone,
+ * and a picked one that is not connected. Until the browser names the inputs
+ * (`inputs` null, or without ids where it may not), a pick keeps its bare name:
+ * whether it is connected is not known.
+ */
 export function microphoneOptions(
-  inputs: readonly Input[],
+  inputs: readonly Input[] | null,
   choice: MicrophoneChoice | null,
   unnamed: (number: number) => string,
 ): MicrophoneOption[] {
-  const real = inputs.filter(({ deviceId }) => !STAND_INS.has(deviceId));
-  const usual = inputs.find(({ deviceId }) => deviceId === DEFAULT_ID);
+  const listed = inputs ?? [];
+  const named = inputs?.every(({ deviceId }) => deviceId !== "");
+  const real = listed.filter(({ deviceId }) => !STAND_INS.has(deviceId));
+  const usual = listed.find(({ deviceId }) => deviceId === DEFAULT_ID);
   const name = usual?.groupId && real.find(({ groupId }) => groupId === usual.groupId)?.label;
   return [
     { id: COMPUTER_INPUT, label: name ? m.uiCallMicDefaultNamed({ name }) : m.uiCallMicDefault() },
     ...real.map(({ deviceId, label }, i) => ({ id: deviceId, label: label || unnamed(i + 1) })),
     ...(choice && !real.some(({ deviceId }) => deviceId === choice.id)
-      ? [{ id: choice.id, label: m.uiCallMicGone({ name: choice.label }) }]
+      ? [{ id: choice.id, label: named ? m.uiCallMicGone({ name: choice.label }) : choice.label }]
       : []),
   ];
 }
 
-/** This computer's inputs, read again whenever one comes, goes or becomes the computer's own. */
-export function useMicrophones(): readonly Input[] {
-  const [inputs, setInputs] = useState<readonly Input[]>([]);
+/** This computer's inputs, read again whenever one comes, goes or becomes the computer's own; null until read. */
+export function useMicrophones(): readonly Input[] | null {
+  const [inputs, setInputs] = useState<readonly Input[] | null>(null);
   useEffect(() => {
     // A window drawn without devices, as a test draws it, lists none.
     const { mediaDevices } = navigator;

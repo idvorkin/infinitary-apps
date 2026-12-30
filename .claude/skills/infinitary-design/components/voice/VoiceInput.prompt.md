@@ -199,6 +199,7 @@ The voice level is 24 px tall and shows one speaker: the captain's bars, which t
 "Connecting…" or "Muted right ⌥ opens the microphone" stands in its place in `--text-xs --fg-3`; the second names the dictation key and leaves it out where there is none.
 "No microphone, connect one" stands there in `--warn` while the call has none to hear with, before "Muted".
 With more than one microphone to choose, a select 26 px high and at most 22em wide stands between the time and Mute, first the computer's own input by name, then each microphone; a picked one that is away reads "(not connected)".
+Words standing in the row take their width first; the select's name is cut before they are, down to 5em.
 Mute keeps its name, and `aria-pressed` with `--bg-3` and a `--line-2` ring says it is on.
 
 **The words**: each exchange of a call is one round of the last turn, one bubble and one line, from the first sound to the answer and after the call; nothing swaps when it is recorded.

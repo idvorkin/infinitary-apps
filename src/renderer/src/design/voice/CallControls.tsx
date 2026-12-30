@@ -418,24 +418,14 @@ export function DeviceSelect({ pick }: { pick: DevicePick }) {
 /** The computer's input and its one microphone are the same choice. */
 const MORE_THAN_ONE = 2;
 
-/** The words that stand in the voice level's place: connecting, muted and how to speak again, or another device's call. */
-function RowWords({ words }: { words: string }) {
-  const fit = useOverflowTitle(words);
-  return (
-    <span className="call-words" data-call-words="" ref={fit.ref} title={fit.title}>
-      {words}
-    </span>
-  );
-}
-
-/** The call hears nobody until a microphone is connected, which comes before Muted: both are said by the button. */
-function LostWords({ words }: { words: string }) {
+/** The words that stand in the voice level's place: connecting, no microphone, muted and how to speak again, or another device's call. */
+function RowWords({ words, lost = false }: { words: string; lost?: boolean }) {
   const fit = useOverflowTitle(words);
   return (
     <span
       className="call-words"
-      role="status"
-      data-call-mic-lost=""
+      data-call-words=""
+      {...(lost ? { role: "status", "data-call-mic-lost": "" } : {})}
       ref={fit.ref}
       title={fit.title}
     >
@@ -477,7 +467,8 @@ export function CallRow({
         {call.state === "connecting" ? (
           <RowWords words={m.uiCallConnecting()} />
         ) : call.micLost ? (
-          <LostWords words={m.uiCallMicLost()} />
+          // Before Muted, which the pressed Mute button shows as well.
+          <RowWords words={m.uiCallMicLost()} lost />
         ) : closed ? (
           <RowWords words={mutedWords} />
         ) : (

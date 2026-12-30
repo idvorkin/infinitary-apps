@@ -1,7 +1,7 @@
 import { CALL_AUDIO_IN_RATE } from "@shared/liveVoice";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SPEAKERS_POLL_MS } from "./callAudio";
-import { endCall, startCall, useCallStore } from "./callController";
+import { endCall, startCall, toggleMute, useCallStore } from "./callController";
 import { microphoneOptions, pickMicrophone } from "./callMicrophone";
 import {
   BUILT_IN,
@@ -126,6 +126,26 @@ describe("a live call on the computer's input", () => {
     expect(shown()).toEqual(HEARING);
   });
 
+  it("tries again when the person unmutes, for a microphone that became free without a word", async () => {
+    await onACall();
+    connectMicrophones(HEADSET);
+    // The old track's end and the changed list are looked at one after the other, and both are refused.
+    for (let looks = 0; looks < 2; looks++) {
+      await settled();
+      stage.waiting.shift()?.reject(new Error("in use by another program"));
+    }
+    await settled();
+    expect(shown()).toEqual({ ...HEARING, micLost: true });
+
+    toggleMute();
+    await settled();
+    expect(stage.waiting).toEqual([]);
+    toggleMute();
+    await opened();
+    expect(heardMicrophones()).toEqual([HEADSET]);
+    expect(shown()).toEqual(HEARING);
+  });
+
   it("lets go of a microphone that opens after the call ended", async () => {
     await onACall();
     connectMicrophones(HEADSET, BUILT_IN);
@@ -185,4 +205,15 @@ it("offers the computer's input by name, each microphone once, and a picked one 
     id: "id of Desk Microphone",
     label: "Desk Microphone (not connected)",
   });
+});
+
+it("says a picked microphone is not connected only once the browser names the inputs", () => {
+  const picked = { id: `id of ${HEADSET}`, label: HEADSET };
+  // Chromium 150 lists one entry without an id or a name to a page that may read none.
+  const unnamed = [{ deviceId: "", groupId: "", label: "" }];
+  const last = (inputs: Parameters<typeof microphoneOptions>[0]) =>
+    microphoneOptions(inputs, picked, (number) => `Device ${number}`).at(-1);
+  expect(last(null)).toEqual(picked);
+  expect(last(unnamed)).toEqual(picked);
+  expect(last([])).toEqual({ ...picked, label: `${HEADSET} (not connected)` });
 });
