@@ -1452,6 +1452,25 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "src/core/integrations/service.test.ts",
     ],
   },
+  // The service keeps five owners behind its methods, so the tests that import the service
+  // reach what only its owners import one hop past two.
+  {
+    owns: (path, root) =>
+      INTEGRATIONS_OWNERS.some((owner) => moduleImports(root, owner).has(path)),
+    readers: [
+      "src/core/integrations/panelGrants.bounded.test.ts",
+      "src/core/integrations/panelOffers.bounded.test.ts",
+      "src/core/integrations/providers/mcp/loopbackPolicy.test.ts",
+      "src/core/integrations/providers/mcp/serverPolicy.test.ts",
+      "src/core/integrations/reviewedCall.bounded.test.ts",
+      "src/core/integrations/service.accounts.test.ts",
+      "src/core/integrations/service.useOn.test.ts",
+      "src/core/integrations/useOn.bounded.test.ts",
+      "src/core/secrets/give.rule.test.ts",
+      "src/core/session/refusalSites.test.ts",
+      "src/core/usageReport/auditStream.integration.test.ts",
+    ],
+  },
   // Retention tests drive the inventory through the integration service or its barrel.
   {
     owns: (path) => path === "src/core/integrations/outsideDataInventory.ts",
@@ -1544,6 +1563,13 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
 ];
 
 const INTEGRATIONS_SERVICE = "src/core/integrations/service.ts";
+const INTEGRATIONS_OWNERS = [
+  "src/core/integrations/callReach.ts",
+  "src/core/integrations/connectionAdds.ts",
+  "src/core/integrations/connectionEdits.ts",
+  "src/core/integrations/connectionEvents.ts",
+  "src/core/integrations/integrationRoster.ts",
+];
 const MCP_BINDING = "src/core/integrations/providers/mcp/mcpIntegration.ts";
 const MCP_SIGN_INS = "src/core/integrations/providers/mcp/mcpSignIns.ts";
 const WORKSPACE_WATCH = "src/core/personal/workspaceWatch.ts";

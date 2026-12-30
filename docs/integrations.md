@@ -9,6 +9,12 @@ The captain's principle of 2026-11-02 extends it to every surface: the first mat
 ## The record
 
 `IntegrationsService` (`src/core/integrations/service.ts`) is the one writer and the one door for every caller.
+It owns the rows, the rules and running a call, and keeps five owners behind its own methods, all beside it:
+`callReach.ts` finds the connection and action a caller's call reaches,
+`integrationRoster.ts` what an agent reads of the integrations,
+`connectionEvents.ts` the events a rule may listen for and each look at one,
+`connectionAdds.ts` adding a connection or signing in to one,
+and `connectionEdits.ts` a program's command and a connection's settings.
 A row is one connection a kind's binding has now (`IntegrationBinding`, `src/core/integrations/binding.ts`): its id, who it is signed in as, its health, its actions, and the events it can tell.
 Each action declares what it does to the world, `reads`, `changes` or `sends`, in its binding, never read off its name, and an input schema.
 A kind connects once for each account the person adds, unless its binding declares why it holds one ("Several accounts"); a kind added from a form (`add`) answers the new row's id.
