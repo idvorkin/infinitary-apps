@@ -1,0 +1,22 @@
+# The microphone a window's call listens to
+
+A window's call listens to the computer's input, or to the microphone the person picked in the call's row or in Settings, Live voice (`src/renderer/src/call/callMicrophone.ts`).
+A browser keeps a stream on the device it opened with,
+so `CallCapture` (`src/renderer/src/call/callAudio.ts`) looks again whenever the computer's devices change,
+the pick changes or its microphone ends,
+and moves when another one is wanted.
+The call, its voice session and its mute stay as they are.
+
+- The new microphone opens before the old one is let go, so no word falls between them.
+  One that will not open leaves the call on the microphone it has.
+- A picked microphone that is not connected gives way to the computer's input, and takes the call again once it is back.
+- With no microphone left the call goes on: its row says "No microphone, connect one", the chips say "No microphone", and it hears again once one is connected.
+- Chromium lists no device for a moment while its sound service restarts, so an empty list alone never takes away a microphone that still runs.
+
+The pick is kept in the window's own storage and in no setting of the home's, since a device's id is made for this app on this computer.
+The cards over other apps read the same storage, so a pick there reaches a call the window holds.
+The row offers the choice only when there is more than one microphone, or when a picked one is not connected.
+
+Dictation, a card's own microphone and a phone's call choose theirs apart from this.
+
+`callMicrophone.test.ts` checks each rule above, and `callController.bounded.test.ts` checks over every order of up to nine events that a call on hears the computer's input or says it cannot.
