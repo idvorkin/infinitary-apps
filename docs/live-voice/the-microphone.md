@@ -26,4 +26,7 @@ Until the browser gives the names, a picked microphone keeps its own name and is
 
 Dictation, a card's own microphone and a phone's call choose theirs apart from this.
 
-`callMicrophone.test.ts` checks each rule above, and `callController.bounded.test.ts` checks over every order of up to nine events that a call on hears the computer's input or says it cannot.
+`callMicrophone.test.ts` checks which microphone a call hears and what the list says,
+`permissions.test.ts` that names are read while none may open,
+`tests/browser/call-microphone-row.test.tsx` that the row's words show whole,
+and `callController.bounded.test.ts` checks over every order of up to nine events that a call on hears the computer's input or says it cannot.

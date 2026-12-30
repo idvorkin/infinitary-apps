@@ -32,8 +32,13 @@ test("the row's words show whole beside the list of microphones, which gives way
     const words = find("[data-call-row] [data-call-words]");
     const list = find("[data-call-row] select");
     if (!words || !list) throw new Error("The row drew no words or no list of microphones");
-    expect(words.scrollWidth).toBeLessThanOrEqual(words.clientWidth);
     expect(list.clientWidth).toBeGreaterThan(40);
+    // Unrounded: a cut of a small part of a pixel already hides whole letters behind an ellipsis.
+    const beside = words.getBoundingClientRect().width;
+    list.style.display = "none";
+    const alone = words.getBoundingClientRect().width;
+    list.style.display = "";
+    expect(beside).toBe(alone);
     const row = find("[data-call-row]")?.getBoundingClientRect();
     const mute = find("[data-call-row] button:last-of-type")?.getBoundingClientRect();
     expect(mute?.right).toBeLessThanOrEqual((row?.right ?? 0) + 1);

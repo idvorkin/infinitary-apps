@@ -46,9 +46,11 @@
 /*
  * Room for the words before the name of the computer's own microphone. Words
  * that stand in the row take their width first: the list gives way before them.
+ * Chromium draws the ellipsis once they are 1/32 px short, which a smaller
+ * factor leaves them, so theirs must round to nothing.
  */
 .call-row .capture-pick {
-  flex-shrink: 999;
+  flex-shrink: 1000000;
   min-width: 5em;
   max-width: 22em;
 }
