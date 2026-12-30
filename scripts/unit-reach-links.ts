@@ -1410,8 +1410,16 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
   // forks it, so every file the bundle inlines is read at run time: a change that
   // pulled SQLite into the bundle failed merge batch #338 (INF-8265, repaired by INF-8390).
   {
-    owns: (path, root) => axiProcessBundle(root).has(path),
+    owns: (path, root) => processBundle(root, AXI_PROCESS_ENTRY).has(path),
     readers: ["src/core/axi/secretTaskFolder.test.ts", "src/core/axi/secretAskStatus.test.ts"],
+  },
+  // The silence guard's test builds the guard into one bundle by its path and forks it, so
+  // no import leads the test to what starts an ended Windows server again.
+  {
+    owns: (path, root) =>
+      (path.startsWith("src/core/silence/") && !path.endsWith(".test.ts")) ||
+      processBundle(root, SILENCE_GUARD_ENTRY).has(path),
+    readers: ["src/core/silence/guardProcess.integration.test.ts"],
   },
   // The resume and pack tests reach the transfer through move wiring and OutgoingHomeMove,
   // beyond two hops. They exercise shared cancellation, reuse, interrupted copies and the
@@ -1581,23 +1589,26 @@ const QUEUED_STARTS = "src/core/orchestrator/queuedStarts.ts";
 const CORE_INDEX = "src/core/index.ts";
 
 const AXI_PROCESS_ENTRY = "src/core/axi/axiProcess.ts";
+const SILENCE_GUARD_ENTRY = "src/core/silence/guardProcess.ts";
 const bundleCache = new Map<string, ReadonlySet<string>>();
 
 /**
- * The project files tests/helpers/axiProcessBundle.ts inlines into the command
- * process: the value imports of its entry, followed to the end, with the data
- * they import. This one bundle is the only closure the reader builds, because a
- * test forks it and so reads all of it; built once per root, only when a change
- * could reach its reader.
+ * The project files a test's bundle of one process inlines (the command
+ * process's in tests/helpers/axiProcessBundle.ts, the silence guard's in
+ * tests/helpers/guardBundle.ts): the value imports of its entry, followed to
+ * the end, with the data they import. These bundles are the only closures the
+ * reader builds, because a test forks each and so reads all of it; each is
+ * built once per root, only when a change could reach its reader.
  */
-function axiProcessBundle(root: string): ReadonlySet<string> {
-  const known = bundleCache.get(root);
+function processBundle(root: string, entry: string): ReadonlySet<string> {
+  const key = join(root, entry);
+  const known = bundleCache.get(key);
   if (known) return known;
   const config = ts.readConfigFile(join(root, "tsconfig.node.json"), ts.sys.readFile);
   const options = ts.convertCompilerOptionsFromJson(config.config.compilerOptions, root).options;
   const cache = ts.createModuleResolutionCache(root, (file) => file, options);
   const files = new Set<string>();
-  const pending = [AXI_PROCESS_ENTRY];
+  const pending = [entry];
   while (pending.length > 0) {
     const file = pending.pop()!;
     if (files.has(file)) continue;
@@ -1633,6 +1644,6 @@ function axiProcessBundle(root: string): ReadonlySet<string> {
     };
     visit(ts.createSourceFile(file, readFileSync(absolute, "utf8"), ts.ScriptTarget.Latest, true));
   }
-  bundleCache.set(root, files);
+  bundleCache.set(key, files);
   return files;
 }
