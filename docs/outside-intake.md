@@ -2922,7 +2922,16 @@ For work on iPhone, `node scripts/intake/public-release.mjs COMMIT ...` says whe
 For work on Android, neither an `android-v` tag nor a finished move to production says people have it, since Play reviews a build first:
 the round answers once Play has published a build that holds it on its production track, and leaves the waiting task for a later day until then.
 The newest stable release run's `play` job prints that track's releases, each with its builds and its state, whatever moved them there;
-only `RELEASE_LIFECYCLE_STATE_PUBLISHED` counts, and a build's number is the run number of the `android-release.yml` upload whose commit it was built from (`docs/android.md`).
+only `RELEASE_LIFECYCLE_STATE_PUBLISHED` counts, and a build's number is the run number of the `android-release.yml` upload that made it (`docs/android.md`).
+That build's source is what its `android-v` tag names:
+the upload run's own commit or,
+for a crashed build's replacement,
+the commit in the run's title after `— internal track from`,
+while the run's own commit is only `main`'s newest then.
+A replacement holds what its starting build held,
+plus copies of the few `main` commits its run page lists,
+so a named fix is out though its own commit is not in the tag's history,
+and nothing else merged since the starting build is.
 `node scripts/intake/outside-issue.mjs --issue N` says which app each line's work reaches people through, and whether the lines are whole:
 an issue with any work on Android, a merged fix with no line included, by the same rule of its files, is never answered from a desktop release alone,
 and one whose lines are whole with none on Android the round leaves to GitHub until the release holding them has been out for a day.

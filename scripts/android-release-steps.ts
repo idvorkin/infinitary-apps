@@ -190,12 +190,14 @@ export function githubRecords(env: Environment, request: typeof fetch = fetch): 
     },
     async fixAlone(build, stopped) {
       const all = await runs();
+      // A replacement's upload also names its source (android-release.yml's run-name).
+      const uploadTitle = /^Infinitary for Android (\d+\.\d+\.\d+) — internal track(?: from [a-f0-9]{40})?$/;
       const versions = [stopped, build].map((code) => {
         const upload = all.find((run) => String(run.run_number) === code);
-        const version = /^Infinitary for Android (\d+\.\d+\.\d+) — internal track$/.exec(upload?.display_title ?? "")?.[1];
+        const version = uploadTitle.exec(upload?.display_title ?? "")?.[1];
         // The tag job comes last, so only an upload that passed tagged its source. A version that passed twice keeps the
         // first build's tag, which then names another build's source.
-        const tagged = all.filter((run) => run.conclusion === "success" && run.display_title === `Infinitary for Android ${version} — internal track`);
+        const tagged = all.filter((run) => run.conclusion === "success" && uploadTitle.exec(run.display_title)?.[1] === version);
         return tagged.length === 1 && tagged[0] === upload ? version : undefined;
       });
       if (versions.includes(undefined)) return { alone: false, why: "no android-v tag names each build's source alone" };

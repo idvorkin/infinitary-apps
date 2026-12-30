@@ -483,7 +483,7 @@ async function checkSteps() {
   const completed = (code: string) => ({ name: versions[code], versionCodes: [code], status: "completed" });
   type StepRun = { id: number; run_number: number; display_title: string; conclusion: string | null; created_at: string; completed_at?: string };
   const runs: StepRun[] = Object.entries(versions).map(([code, version]) => ({
-    id: Number(code), run_number: Number(code), display_title: `Infinitary for Android ${version} — internal track`, conclusion: "success", created_at: new Date(0).toISOString(),
+    id: Number(code), run_number: Number(code), display_title: `Infinitary for Android ${version} — internal track${code === "4244" ? ` from ${"a".repeat(40)}` : ""}`, conclusion: "success", created_at: new Date(0).toISOString(),
   }));
   // An upload that failed made no tag, so it takes nothing from the version's next one.
   runs.push({ ...runs.at(-2)!, id: 4240, run_number: 4240, conclusion: "failure" });

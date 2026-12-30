@@ -48,6 +48,10 @@ export function resolveRequest(env: Environment) {
   if (!/^[a-f0-9]{40}$/.test(source)) throw new Error("Missing exact source commit.");
   const version = releaseVersion(env.ANDROID_VERSION ?? "");
   const move = env.MOVE ?? "none";
+  // A replacement's own source, which android-fix-source.ts checks against main before anything is built.
+  const fix = env.SOURCE ?? "";
+  if (fix && !/^[a-f0-9]{40}$/.test(fix)) throw new Error("Name the fix's source by its full commit id, as android-fix-source.ts printed it, or leave it empty to build main.");
+  if (fix && (move !== "none" || env.HAND_UPLOAD === "true")) throw new Error("Only an upload to the internal track takes a fix's source.");
   if (move === "none") {
     // A rerun would upload the same version code again after an upload whose outcome is unknown.
     // The bundle job runs this again itself, because rerunning failed jobs keeps resolve's outputs.
@@ -57,7 +61,7 @@ export function resolveRequest(env: Environment) {
     const run = env.GITHUB_RUN_NUMBER ?? "";
     if (!/^[1-9]\d*$/.test(run) || Number(run) > LARGEST_VERSION_CODE) throw new Error("Missing valid workflow run number.");
     if (env.BUILD) throw new Error("A build number names a build to move; leave it empty to upload a new build.");
-    return { version, version_code: run, source_commit: source, mode: (env.HAND_UPLOAD === "true" ? "hand" : "upload") as Mode };
+    return { version, version_code: run, source_commit: fix || source, mode: (env.HAND_UPLOAD === "true" ? "hand" : "upload") as Mode };
   }
   const mode = MOVES.find((known) => known === move);
   if (!mode) throw new Error("Move to closed or production, or to soaking, publishable, halted or resumed, or choose none to upload.");

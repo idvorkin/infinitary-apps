@@ -660,6 +660,7 @@
         "!tests/gitlabFastForwardApproval.git.test.ts",
         "!tests/mergeCardWay.test.ts",
         "!tests/batchChecksWait.test.ts",
+        "!tests/android-fix-source.test.ts",
         "!tests/githubStubRepo.test.ts",
         "!src/core/orchestrator/settleService.test.ts",
         "!src/core/orchestrator/reviewCarry.test.ts",

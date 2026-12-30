@@ -17,7 +17,7 @@ Nothing starts while the last build is on its way to everyone, or when nothing c
 
 | Step | Who | What | How long |
 | --- | --- | --- | --- |
-| 1 · Upload | The crew | Dispatch with `move` `none`; every Android check and the join on Android 10 through 15 run first | About half an hour |
+| 1 · Upload | The crew | Dispatch with `move` `none`, and `source` for a crash fix; every Android check and the join on Android 10 through 15 run first | About half an hour |
 | 2 · To testers | The crew | `closed`, with `things_to_try`; once Google approves it, `publishable`, Publish in Play Console, then `soaking` | Google's review: 9 to 53 minutes so far |
 | 3 · Tell testers | The crew | One message asking testers to update now, and `production` in the same hour | Google reviews it while testers use it |
 | 4 · One day with testers | The crew | A check reads crashes, freezes and reports every hour | 24 hours; 6 for a fix alone |
@@ -35,7 +35,7 @@ Google gives no time for when testers got a build, so its time with them counts 
 Send `soaking` as soon as Publish is pressed.
 
 **A fix alone** is the stopped build's source plus one commit, compared by the two builds' `android-v` tags.
-An upload that failed made no tag and changes nothing here.
+The comparison counts an upload only when its whole run passed, the tag's job included.
 Name the stopped build in `replaces` on `closed` and on `publishable`; any other replacement waits the full day.
 
 ## Pass and stop
@@ -59,7 +59,7 @@ A build stops when:
    Google refuses a halt while it reviews something, and may refuse one when the track has no earlier published build.
    The stop counts from the request either way: no later step takes that build further.
    Request `halted` again once Google decides, which takes the build out of whatever still waits for Publish.
-3. **Fix it on that same version**, so the build holds the fix alone.
+3. **Fix it on `main`, then build the fix on the build people have**, as the next section says, so the build holds the fix alone.
 4. **Send the fix** with `closed` and `replaces`.
    This is the one request that cancels a review Google is running, since the stopped build's own is in its way (`docs/android/play-commits-in-review.md`).
    It also takes the stopped build out of the public review.
@@ -68,6 +68,43 @@ A build stops when:
 If the testers' day ends before a fix is ready, the captain chooses to wait or to publish with the fault named.
 Request `resumed` only when the captain asks for it.
 A build resumed in Play Console after a `halted` request needs a `resumed` request too, which records it.
+
+## Build the fix on the build people have
+
+Use this when a build with testers or in public must stop, or crashes, and its fix is on `main`.
+A build from `main` would also carry everything merged since, and would need its full day with testers.
+Everything else is built from `main`: leave `source` empty.
+
+1. **Merge the fix to `main`** as one commit.
+   A second commit in the build is no fix alone, so the build then needs the full day.
+2. **Make the source** on a clone with `main` and the tags just fetched:
+
+   ```sh
+   git fetch origin main '+refs/tags/android-v*:refs/tags/android-v*'
+   node scripts/android-fix-source.ts make android-v0.3.0 <the fix's commit on main>
+   ```
+
+   Start at the tag of the stopped build itself, a replacement's tag included.
+   It prints the starting build, each added commit, and the push and the request to make.
+3. **When the fix does not apply cleanly, stop and report it.**
+   Never repair it by hand: the release refuses a commit that is not exactly what `main`'s commit changes.
+   The captain chooses between a new build from `main` with its one day, or publishing with the fault named.
+4. **Push the source** as the printed `tmp/android-fix-` branch, which starts no check, and keep that branch until the build's tag exists.
+5. **Request the build**: dispatch `android-release.yml` on `main` with the next `version` and the printed commit as `source`.
+   Its first job applies each named commit again and refuses a source with any other change; the run's page lists the starting build and each added commit.
+   The source's own `android.yml` then runs every Android check on that branch, and the signed bundle is built from the source.
+   When those checks fail by chance,
+   rerun their run's failed jobs,
+   then dispatch the release again with the same `source`:
+   it takes that run's result,
+   since `android.yml` refuses a second whole request.
+   The version code is the run's number, as for every upload.
+6. **Tag the source** when the last job says GitHub refused the tag, which it does for a commit whose workflow files differ from `main`'s.
+   Make `android-v<version>` on the source with the app's own GitHub sign-in, which the crew's `git push origin <source>:refs/tags/android-v<version>` uses.
+   Then rerun that failed job, which reads the tag and passes: the six hours need the whole run to read passed.
+7. **Delete the branch**, then go on with `closed` and `replaces`.
+
+A starting build whose `android.yml` has no `older_android` input, which is 0.2.3 and every one before it, cannot run the checks, so the run stops before anything is signed.
 
 ## Publish in Play Console
 

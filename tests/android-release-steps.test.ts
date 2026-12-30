@@ -53,7 +53,8 @@ function release({ haltWaits = false } = {}) {
   const uploads: GitHubRun[] = Object.entries(VERSIONS).map(([code, version]) => ({
     id: Number(code),
     run_number: Number(code),
-    display_title: `Infinitary for Android ${version} — internal track`,
+    // Build 20 is build 19's replacement, whose upload is titled with its source.
+    display_title: `Infinitary for Android ${version} — internal track${code === "20" ? " from 337aa8c4197769eafec54dc2a119a949bd1fb5bc" : ""}`,
     conclusion: "success",
     created_at: new Date(START).toISOString(),
   }));
