@@ -853,8 +853,11 @@ The frame does, and only the frame (`docs/live-prototype-security.md` is the sec
   Its reference sits inside a `<figure>`, so a card that names it stays prose (Scripting, above).
   A drawing opened as a picture shows its stills, since the live drawing beside it does not travel with the copy (`framePictureScript.ts`).
 - **The host's own actions stay the host's.**
-  A `data-inf-action` button or an `inf.action(id)` call raises one of the card's declared actions - EXCEPT any action carrying an effect (`settle`, `open`, or the app's own `host` op).
-  Those are run by the host from the footer button the captain clicks, are never declared to the frame, and are checked again against the current card when dispatched; a body that raises one is refused.
+  A `data-inf-action` button or an `inf.action(id)` call raises one of the card's declared actions - EXCEPT any action carrying an effect (`settle`,
+  `open`,
+  or the app's own `host` op) and a plan's approval that opens the settings menu (`docs/task-graph.md`,
+  "Settings picked at approval").
+  Those are the footer button's alone, which the captain clicks, are never declared to the frame, and are checked again against the current card when dispatched; a body that raises one is refused.
 
 ### The tradeoff chart
 
@@ -1231,7 +1234,11 @@ Put `data-inf-action="<action-id>"` on an accessible button and declare the same
 A click posts the action to the app; the app forwards only declared ids to the orchestrator.
 Decision footer actions remain canonical; an in-body action is only a visual shortcut to the same declared action.
 
-One exception, and it is a hard one: any action that carries an EFFECT - a settle, an `open`, or the app's own `host` op - is run by the host, so only the host's own footer button raises it.
+Two exceptions, and they are hard ones.
+Any action that carries an EFFECT - a settle, an `open`, or the app's own `host` op - is run by the host, so only the host's own footer button raises it.
+A plan's approval that opens the settings menu is the footer button's alone too,
+since a press from the body would file the builds without the settings the card shows (`docs/task-graph.md`,
+"Settings picked at approval").
 Such an id is never declared to the frame, and a body that raises it (by button or by `inf.action`) is refused with `action_not_declared`.
 A card cannot merge its own PR.
 
@@ -1492,7 +1499,8 @@ INF-924 made that box and the reply row one field, on the captain's Approve and 
 The first mate's computer keeps each open card's unsent draft - the body's picks by question,
 the words in the card's own field,
 its queued notes and the model picked on its review button's menu (`docs/delivery-rigor.md`,
-"Choosing the model that reviews") - for every window that shows the card,
+"Choosing the model that reviews") or the settings picked on a plan's approval (`docs/task-graph.md`,
+"Settings picked at approval") - for every window that shows the card,
 the window on that computer included (INF-5446,
 the captain's ask:
 answers selected on a card show up on other devices too,
@@ -1505,7 +1513,10 @@ Nothing in a draft is sent to anyone until the captain presses a button or sends
   `answer:<name>`,
   `words`,
   `notes`,
-  `review-model` (JSON null once a window takes the button back to Auto) or `allow`, the kind of yes picked on an approval card's Allow menu (JSON null once it is back at its start),
+  `review-model` (JSON null once a window takes the button back to Auto) or `allow`,
+  the kind of yes picked on an approval card's Allow menu (JSON null once it is back at its start),
+  or `build-settings`,
+  the settings picked on a plan's approval (JSON null once they are back to usual),
   each with the draft revision that last changed it.
   The table's triggers delete a card's draft in the same write that resolves or removes the card,
   and a change for a card that is no longer open is refused (`closed`),
