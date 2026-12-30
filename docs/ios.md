@@ -2519,6 +2519,7 @@ A submission is confirmed from the submit job's Apple API readback and its journ
    App Store Connect refuses What's New on an app's first version, so there the tool neither writes nor checks it in any language; the record and the language files still carry it, and the record's digests still cover it.
 3. **assemble** attaches the version to a review submission and stops.
 4. **submit** submits it for Apple's review, then records `submission_completed` in its public journal to arm the watch.
+   The crewmate that submitted it then starts the Android build that goes with it (`docs/android/release-steps.md`, "What starts a build").
 
 Every mode first opens or resumes the submission's journal, a public issue the tool keeps, so a stopped run resumes where it stopped.
 The tool finds the journal, and the watch's review issues, among issues labelled `automation`, which it sets on each one it opens, so the search holds however many issues and pull requests the repository has; removing that label by hand hides the journal, and the next run opens a new one.

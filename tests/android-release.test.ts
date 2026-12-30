@@ -572,6 +572,7 @@ describe("android-release.yml", () => {
       ["upload", "android-release"],
       ["internal", "android-release"],
       ["move", "android-release"],
+      ["step", "android-release"],
     ]);
   });
 
