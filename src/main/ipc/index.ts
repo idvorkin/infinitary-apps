@@ -40,6 +40,7 @@ import {
   type WebContents,
 } from "electron";
 import { copyInWindow, showBrowserMenu } from "../browserMenu";
+import type { CallMicrophoneStore } from "../callMicrophone";
 import { callsHere } from "../callsHere";
 import { callShare, followCallPage } from "../callsShared";
 import { captorOf, captures } from "../capture";
@@ -114,6 +115,8 @@ export type IpcOptions = {
   keyReminders: KeyReminderStore;
   /** The card overlay's switch, key and panel (docs/card-overlay.md). */
   cardOverlay: CardOverlayHost;
+  /** The microphone picked for calls (docs/live-voice/the-microphone.md). */
+  callMicrophone: CallMicrophoneStore;
   host: HostCapabilities;
   frameMounts: FrameMountRegistry;
   /** The file viewer's open views (`../frames/fileViews`). */
@@ -138,6 +141,7 @@ export function registerIpc(options: IpcOptions): void {
     shell,
     keyReminders,
     cardOverlay,
+    callMicrophone,
     host,
     frameMounts,
     fileViews,
@@ -370,6 +374,10 @@ export function registerIpc(options: IpcOptions): void {
     callShare.ask(event.sender, ask);
     return { ok: true as const };
   });
+  handleInvoke("inf:call:microphone", rendererSource, () => callMicrophone.current());
+  handleInvoke("inf:call:microphone:pick", rendererSource, (_event, choice) =>
+    callMicrophone.pick(choice),
+  );
   handleInvoke("inf:overlay:shape", rendererSource, (event, boxes) => {
     cardOverlay.shape(event.sender, boxes);
     return { ok: true as const };

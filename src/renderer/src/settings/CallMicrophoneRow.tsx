@@ -7,7 +7,7 @@ import { CHOICE_NOTE_STYLE } from "./SupportedChoices";
 /** Which microphone calls listen to on this computer; the call's own row offers the same choice. */
 export function CallMicrophoneRow() {
   const note = useId();
-  const pick = useMicrophonePick(m.settingsLiveVoiceMicrophone());
+  const pick = useMicrophonePick(m.settingsLiveVoiceMicrophone(), true);
   return (
     <div
       data-live-voice-microphone=""

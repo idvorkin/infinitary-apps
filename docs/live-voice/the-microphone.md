@@ -15,8 +15,14 @@ The call, its voice session and its mute stay as they are.
 - Unmuting a call without a microphone tries again,
   since one that another program held says nothing when it becomes free.
 
-The pick is kept in the window's own storage and in no setting of the home's, since a device's id is made for this app on this computer.
-The cards over other apps read the same storage, so a pick there reaches a call the window holds.
+The pick is kept in `call-microphone.json` in this computer's app data and in no setting of the home's, since a device's id is made for this app on this computer.
+`CallMicrophoneStore` (`src/main/callMicrophone.ts`) is that file's one writer and tells every page each pick (`inf:call:microphone`),
+so a pick in the cards over other apps reaches a call the window holds.
+A page reads the pick before it draws, so no call starts on another microphone.
+A paired browser keeps its own pick (`src/web/standIns.ts`).
+The list calls the computer's input by the name the browser ends its default entry with.
+It never goes by the entry's group, since on Windows the inputs of one sound card can share one.
+A page reads the computer's microphones for a list only while the call's row or the Settings row is on screen, and for a call as it starts and while it is on.
 The row offers the choice only when there is more than one microphone, or when a picked one is not connected.
 Words that stand in the row, such as Muted and its key, take their width first, and the list is cut before them.
 
@@ -29,4 +35,7 @@ Dictation, a card's own microphone and a phone's call choose theirs apart from t
 `callMicrophone.test.ts` checks which microphone a call hears and what the list says,
 `permissions.test.ts` that names are read while none may open,
 `tests/browser/call-microphone-row.test.tsx` that the row's words show whole,
+`tests/browser/call-microphone-reads.test.tsx` that no microphone is listed without a call,
+`src/main/callMicrophone.test.ts` that the file keeps the pick,
+`tests/e2e/live-voice-microphone.spec.ts` that a restart without the window's own storage keeps it,
 and `callController.bounded.test.ts` checks over every order of up to nine events that a call on hears the computer's input or says it cannot.

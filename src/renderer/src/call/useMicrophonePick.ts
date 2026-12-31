@@ -9,9 +9,9 @@ import {
   useMicrophones,
 } from "./callMicrophone";
 
-/** The microphone for calls as a list draws it, in the call's row and in Settings. */
-export function useMicrophonePick(label: string): DevicePick {
-  const inputs = useMicrophones();
+/** The microphone for calls as a list draws it, in the call's row and in Settings, while it is `shown`. */
+export function useMicrophonePick(label: string, shown: boolean): DevicePick {
+  const inputs = useMicrophones(shown);
   const choice = useMicrophoneChoice((s) => s.choice);
   const choices = microphoneOptions(inputs, choice, (number) =>
     m.captureUnnamedDevice({ number: formatNumber(number) }),

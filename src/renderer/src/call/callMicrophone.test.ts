@@ -2,7 +2,7 @@ import { CALL_AUDIO_IN_RATE } from "@shared/liveVoice";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SPEAKERS_POLL_MS } from "./callAudio";
 import { endCall, startCall, toggleMute, useCallStore } from "./callController";
-import { microphoneOptions, pickMicrophone } from "./callMicrophone";
+import { microphoneOptions, useMicrophoneChoice } from "./callMicrophone";
 import {
   BUILT_IN,
   clearCallStage,
@@ -30,12 +30,14 @@ beforeEach(() => {
 afterEach(async () => {
   endCall();
   await settled();
-  pickMicrophone(null);
+  useMicrophoneChoice.setState({ choice: null });
   useCallStore.setState({ problem: null });
   vi.unstubAllGlobals();
 });
 
-const pick = (label: string) => pickMicrophone({ id: `id of ${label}`, label });
+/** A pick as the program says it to every page. */
+const pick = (label: string | null) =>
+  useMicrophoneChoice.setState({ choice: label === null ? null : { id: `id of ${label}`, label } });
 
 /** Lets the call open whatever it asked for. */
 async function opened(): Promise<void> {
@@ -175,7 +177,7 @@ describe("a picked microphone", () => {
     await opened();
     expect(heardMicrophones()).toEqual([HEADSET]);
     expect(held()).toEqual([HEADSET]);
-    pickMicrophone(null);
+    pick(null);
     await opened();
     expect(heardMicrophones()).toEqual([BUILT_IN]);
     expect(shown()).toEqual(HEARING);
@@ -205,6 +207,24 @@ it("offers the computer's input by name, each microphone once, and a picked one 
     id: "id of Desk Microphone",
     label: "Desk Microphone (not connected)",
   });
+});
+
+/** What the maintainers' review of issue 3512's fix found: two inputs of one sound card name the wrong one. */
+it("names the computer's input by its own entry where two microphones share a group", () => {
+  const usual = (behind: string, ...labels: string[]) => {
+    const inputs = [
+      { deviceId: "default", groupId: "card", label: `Default - ${behind}` },
+      { deviceId: "communications", groupId: "card", label: `Communications - ${behind}` },
+      ...labels.map((label) => ({ deviceId: `id of ${label}`, groupId: "card", label })),
+    ];
+    return microphoneOptions(inputs, null, (number) => `Device ${number}`)[0]?.label;
+  };
+  const ARRAY = "Microphone Array (Realtek(R) Audio)";
+  const JACK = "Headset Microphone (Realtek(R) Audio)";
+  expect(usual(JACK, ARRAY, JACK)).toBe(`System default: ${JACK}`);
+  expect(usual(ARRAY, ARRAY, JACK)).toBe(`System default: ${ARRAY}`);
+  // One name may end another.
+  expect(usual("Desk - Mic", "Mic", "Desk - Mic")).toBe("System default: Desk - Mic");
 });
 
 it("says a picked microphone is not connected only once the browser names the inputs", () => {

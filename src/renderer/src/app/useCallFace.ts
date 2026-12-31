@@ -89,6 +89,6 @@ export function useMessageBoxCall(): NonNullable<VoiceInputProps["call"]> {
     [dictation],
   );
   const refused = useShellStore((s) => callRefusal(s) !== null);
-  const microphone = useMicrophonePick(m.capturePickMicrophone());
+  const microphone = useMicrophonePick(m.capturePickMicrophone(), face !== null);
   return { onCall: refused ? null : callFirstMate, keys, face, other, mutedWords, microphone };
 }

@@ -1,6 +1,6 @@
+import type { MicrophoneChoice } from "@shared/callMicrophone";
 import * as m from "@shared/i18n/messages.generated";
 import { useEffect, useState } from "react";
-import { z } from "zod";
 import { create } from "zustand";
 
 /**
@@ -9,50 +9,30 @@ import { create } from "zustand";
  * Settings.
  */
 
-const choiceSchema = z.strictObject({ id: z.string().min(1), label: z.string() });
-export type MicrophoneChoice = z.infer<typeof choiceSchema>;
-
-/**
- * Kept in this window's own storage and in no setting of the home's: a
- * device's id is made for this app on this computer and names nothing
- * anywhere else. Every page of the program reads the same storage.
- */
-const KEY = "infinitary.callMicrophone";
-
-function windowStorage(): Storage | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function kept(): MicrophoneChoice | null {
-  try {
-    return choiceSchema.safeParse(JSON.parse(windowStorage()?.getItem(KEY) ?? "null")).data ?? null;
-  } catch {
-    return null;
-  }
-}
-
 /** The microphone picked for calls on this computer, or null for the computer's input. */
 export const useMicrophoneChoice = create<{ choice: MicrophoneChoice | null }>(() => ({
-  choice: kept(),
+  choice: null,
 }));
 
-// A pick in another page of the program, which may not be the one holding the call.
-globalThis.addEventListener?.("storage", (event) => {
-  if (event.key === KEY) useMicrophoneChoice.setState({ choice: kept() });
-});
-
-export function pickMicrophone(choice: MicrophoneChoice | null): void {
+/**
+ * Reads the pick this computer's program keeps, then follows it: another page
+ * may pick for the call this one holds. A program that cannot answer leaves
+ * the computer's input.
+ */
+export async function followMicrophoneChoice(): Promise<void> {
+  const take = (choice: MicrophoneChoice | null) => useMicrophoneChoice.setState({ choice });
   try {
-    if (choice) windowStorage()?.setItem(KEY, JSON.stringify(choice));
-    else windowStorage()?.removeItem(KEY);
+    const { voice } = window.infinitary;
+    voice.onMicrophone(take);
+    take(await voice.microphone());
   } catch {
-    // Storage that takes nothing costs the next start's memory of the pick alone.
+    // Never the reason the window fails to start.
   }
-  useMicrophoneChoice.setState({ choice });
+}
+
+/** Every page, this one too, takes the pick once the program says it back, so no two pages differ. */
+export function pickMicrophone(choice: MicrophoneChoice | null): void {
+  void window.infinitary.voice.pickMicrophone(choice).catch(() => {});
 }
 
 /** The browser's stand-in for whichever input the computer uses now. */
@@ -95,6 +75,19 @@ export function wantedMicrophones(
 /** The value a list of microphones holds for the computer's input. */
 export const COMPUTER_INPUT = "";
 
+/**
+ * The microphone the default entry stands for, by the name Chromium ends its
+ * label with ("Default - USB Headset"). Never by group: on Windows the inputs
+ * of one sound card can share one. The longest match wins, since one name may
+ * end another.
+ */
+function nameBehind(label: string, real: readonly Input[]): string | undefined {
+  return real
+    .map((input) => input.label)
+    .filter((name) => name !== "" && label.endsWith(` - ${name}`))
+    .sort((a, b) => b.length - a.length)[0];
+}
+
 export type MicrophoneOption = { id: string; label: string };
 
 /**
@@ -112,7 +105,7 @@ export function microphoneOptions(
   const named = inputs?.every(({ deviceId }) => deviceId !== "");
   const real = listed.filter(({ deviceId }) => !STAND_INS.has(deviceId));
   const usual = listed.find(({ deviceId }) => deviceId === DEFAULT_ID);
-  const name = usual?.groupId && real.find(({ groupId }) => groupId === usual.groupId)?.label;
+  const name = usual && nameBehind(usual.label, real);
   return [
     { id: COMPUTER_INPUT, label: name ? m.uiCallMicDefaultNamed({ name }) : m.uiCallMicDefault() },
     ...real.map(({ deviceId, label }, i) => ({ id: deviceId, label: label || unnamed(i + 1) })),
@@ -122,13 +115,17 @@ export function microphoneOptions(
   ];
 }
 
-/** This computer's inputs, read again whenever one comes, goes or becomes the computer's own; null until read. */
-export function useMicrophones(): readonly Input[] | null {
+/**
+ * This computer's inputs, read again whenever one comes, goes or becomes the
+ * computer's own; null until read. Nothing is read while no list is `shown`:
+ * a person who never calls has their microphones left alone.
+ */
+export function useMicrophones(shown: boolean): readonly Input[] | null {
   const [inputs, setInputs] = useState<readonly Input[] | null>(null);
   useEffect(() => {
     // A window drawn without devices, as a test draws it, lists none.
     const { mediaDevices } = navigator;
-    if (!mediaDevices) return;
+    if (!shown || !mediaDevices) return;
     let live = true;
     const read = () =>
       void microphones().then(
@@ -140,7 +137,8 @@ export function useMicrophones(): readonly Input[] | null {
     return () => {
       live = false;
       mediaDevices.removeEventListener("devicechange", read);
+      setInputs(null);
     };
-  }, []);
+  }, [shown]);
   return inputs;
 }

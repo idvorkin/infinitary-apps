@@ -29,6 +29,8 @@ test("the row's words show whole beside the list of microphones, which gives way
   const shows = async (over: { muted?: boolean; micLost?: boolean }, said: string) => {
     bridge.push("inf:call:shared", { ...sharedTurns(), ...over });
     await expect.poll(() => find("[data-call-row] [data-call-words]")?.textContent).toContain(said);
+    // The microphones are read once the row shows, so their list joins it a moment later.
+    await expect.poll(() => find("[data-call-row] select")).not.toBeNull();
     const words = find("[data-call-row] [data-call-words]");
     const list = find("[data-call-row] select");
     if (!words || !list) throw new Error("The row drew no words or no list of microphones");

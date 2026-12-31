@@ -5,6 +5,7 @@ import { seedGrokVoicePicked } from "../helpers/liveVoiceHome";
 import { scratchDir } from "../helpers/scratchDirs";
 import { type LaunchedApp, launchApp } from "./launch";
 import { focusOn, pressKey, pressWindowKey } from "./windowKeys";
+import { wipeWindowProfile } from "./windowProfile";
 
 /**
  * Issue 3512: "I can choose a microphone, in the call and in Settings", and
@@ -70,31 +71,44 @@ const unplug = (page: Page, labels: string[]) =>
     navigator.mediaDevices.dispatchEvent(new Event("devicechange"));
   }, labels);
 
-test("a microphone picked in Settings carries the call, another picked in the call takes over, and one that goes away gives way to the computer's input", async () => {
-  standIn = new VoiceStandIn();
-  const url = await standIn.start();
-  const userDataDir = scratchDir("infinitary-live-voice-microphone-");
-  seedGrokVoicePicked(userDataDir);
-  launched = await launchApp({
+/** The app with a voice picked and dictation off, on `userDataDir`'s data. */
+async function open(userDataDir: string, url: string): Promise<LaunchedApp> {
+  const app = await launchApp({
     userDataDir,
     withMockProvider: true,
     useAppMediaPermissions: true,
     env: { INFINITARY_LIVE_VOICE_GROK_URL: url },
   });
-  const { app, page } = launched;
-  await page.evaluate(async () => {
+  launched = app;
+  await app.page.evaluate(async () => {
     const { settings } = window.infinitary;
     await settings.setDictation({ ...(await settings.getDictation()), enabled: false });
   });
-  await watchMicrophones(page);
+  await watchMicrophones(app.page);
+  return app;
+}
+
+/** Settings' list of microphones for calls, opened from the window. */
+async function microphonesInSettings({ app, page }: LaunchedApp) {
+  await pressWindowKey(app, ",", ["meta"]);
+  const tab = page.locator('[role="tab"][id$="-tab-subscriptions"]');
+  await focusOn(tab);
+  await pressKey(tab, "Enter");
+  const choice = page.getByRole("combobox", { name: m.settingsLiveVoiceMicrophone() });
+  await expect(choice.locator("option")).toHaveText([m.uiCallMicDefault(), FIRST, SECOND]);
+  return choice;
+}
+
+test("a microphone picked in Settings carries the call, another picked in the call takes over, and one that goes away gives way to the computer's input", async () => {
+  standIn = new VoiceStandIn();
+  const url = await standIn.start();
+  const userDataDir = scratchDir("infinitary-live-voice-microphone-");
+  seedGrokVoicePicked(userDataDir);
+  const opened = await open(userDataDir, url);
+  const { app, page } = opened;
 
   await test.step("pick the first microphone in Settings", async () => {
-    await pressWindowKey(app, ",", ["meta"]);
-    const tab = page.locator('[role="tab"][id$="-tab-subscriptions"]');
-    await focusOn(tab);
-    await pressKey(tab, "Enter");
-    const choice = page.getByRole("combobox", { name: m.settingsLiveVoiceMicrophone() });
-    await expect(choice.locator("option")).toHaveText([m.uiCallMicDefault(), FIRST, SECOND]);
+    const choice = await microphonesInSettings(opened);
     await focusOn(choice);
     await choice.selectOption({ label: FIRST });
     await expect(choice.locator("option:checked")).toHaveText(FIRST);
@@ -137,4 +151,31 @@ test("a microphone picked in Settings carries the call, another picked in the ca
     await expect(lost).toHaveCount(0);
     expect(await openNow(page)).toEqual([DEFAULT]);
   });
+});
+
+/**
+ * The maintainers' review of the fix: the pick "has to survive a fresh window
+ * profile", as every other choice this app keeps does.
+ */
+test("a picked microphone outlives the window's own storage across a restart, and carries the next call", async () => {
+  standIn = new VoiceStandIn();
+  const url = await standIn.start();
+  const userDataDir = scratchDir("infinitary-live-voice-microphone-kept-");
+  seedGrokVoicePicked(userDataDir);
+
+  const first = await open(userDataDir, url);
+  const before = await microphonesInSettings(first);
+  await focusOn(before);
+  await before.selectOption({ label: SECOND });
+  await expect(before.locator("option:checked")).toHaveText(SECOND);
+  await first.close();
+  expect(wipeWindowProfile(userDataDir)).toContain("Local Storage");
+
+  const again = await open(userDataDir, url);
+  const after = await microphonesInSettings(again);
+  await expect(after.locator("option:checked")).toHaveText(SECOND);
+  await pressWindowKey(again.app, "Escape");
+  await pressWindowKey(again.app, "C", ["meta", "alt"]);
+  await expect(again.page.locator('[data-call-row="live"]')).toBeVisible();
+  expect(await openNow(again.page)).toEqual([SECOND]);
 });
